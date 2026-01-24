@@ -31,6 +31,7 @@ v[VERSION]: [concise description in lowercase]
 4. Create commit with format: `git commit -m "v[VERSION]: [description]"`
 5. Include co-authored-by line in commit message
 6. Inform user that changes are committed with version number
+7. **CRITICAL: DO NOT push to remote unless user explicitly requests it**
 
 **Examples**:
 - Bug fix: `v0.1.6: fix fan speed control in web api using setFanOperation`
