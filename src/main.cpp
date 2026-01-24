@@ -59,6 +59,7 @@ ControlMode controlMode = MODE_BUTTON;
 void advanceSystemState();
 void applySystemState();
 void checkSerialCommands();
+void setFanOperation(int speed);
 
 void setup() {
   Serial.begin(9600);
@@ -74,9 +75,9 @@ void setup() {
   pinMode(FAN_ENABLE_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(MOTOR2_PWM_PIN, OUTPUT);
-  // Power up optocouplers (D8)
+  // Power up optocouplers (D8) - Initially OFF
   pinMode(OPTO_ANODE_PIN, OUTPUT);
-  digitalWrite(OPTO_ANODE_PIN, HIGH);
+  digitalWrite(OPTO_ANODE_PIN, LOW);
   pinMode(PUMP_TACHO_PIN, INPUT_PULLUP);
   pinMode(FAN_TACHO_PIN, INPUT_PULLUP);
 
@@ -184,13 +185,11 @@ void loop() {
 
     // Apply fan control
     if (output.fanEnable && output.fanPwm > 0) {
-      digitalWrite(FAN_ENABLE_PIN, HIGH);
-      analogWrite(FAN_PWM_PIN, output.fanPwm);
+      setFanOperation(output.fanPwm);
       fanEnabled = true;
       fanPwmValue = output.fanPwm;
     } else {
-      digitalWrite(FAN_ENABLE_PIN, LOW);
-      analogWrite(FAN_PWM_PIN, 0);
+      setFanOperation(0);
       fanEnabled = false;
     }
   }
@@ -210,6 +209,36 @@ void loop() {
   }
 }
 
+// Helper to safely sequence Fan and Optocoupler power
+void setFanOperation(int speed) {
+  speed = constrain(speed, 0, 255);
+
+  if (speed > 0) {
+    // Turning ON (or changing speed)
+    // If Optos are currently OFF, we perform the startup sequence
+    if (digitalRead(OPTO_ANODE_PIN) == LOW) {
+      digitalWrite(FAN_ENABLE_PIN, HIGH);
+      analogWrite(FAN_PWM_PIN, speed);
+      delay(200); // Startup delay for optocouplers
+      digitalWrite(OPTO_ANODE_PIN, HIGH);
+    } else {
+      // Already active, just update speed and ensure allowed
+      digitalWrite(FAN_ENABLE_PIN, HIGH);
+      analogWrite(FAN_PWM_PIN, speed);
+      digitalWrite(OPTO_ANODE_PIN, HIGH);
+    }
+  } else {
+    // Turning OFF
+    // Shutdown sequence: Optos OFF first, then Fan
+    if (digitalRead(OPTO_ANODE_PIN) == HIGH) {
+      digitalWrite(OPTO_ANODE_PIN, LOW);
+      delay(200); // Shutdown delay
+    }
+    analogWrite(FAN_PWM_PIN, 0);
+    digitalWrite(FAN_ENABLE_PIN, LOW);
+  }
+}
+
 // Advance to the next system state (called by button press or thermal sensors)
 void advanceSystemState() {
   // Cycle through states: 0 -> 1 -> 2 -> 3 -> 0
@@ -222,30 +251,26 @@ void applySystemState() {
   switch (currentState) {
   case ALL_OFF:
     Serial.println("State: ALL OFF");
-    digitalWrite(FAN_ENABLE_PIN, LOW); // Fan MOSFET off
-    analogWrite(MOTOR2_PWM_PIN, 0);    // Pump off
-    analogWrite(FAN_PWM_PIN, 0);       // Fan off
+    setFanOperation(0);             // Fan off sequenced
+    analogWrite(MOTOR2_PWM_PIN, 0); // Pump off
     break;
 
   case PUMP_MAX:
     Serial.println("State: PUMP MAX");
-    digitalWrite(FAN_ENABLE_PIN, LOW); // Fan MOSFET off - fans should NOT run
+    setFanOperation(0);                          // Fan off sequenced
     analogWrite(MOTOR2_PWM_PIN, PUMP_MAX_SPEED); // Pump max
-    analogWrite(FAN_PWM_PIN, 0);                 // Fan off
     break;
 
   case PUMP_MAX_FAN_LOW:
     Serial.println("State: PUMP MAX + FAN LOW");
-    digitalWrite(FAN_ENABLE_PIN, HIGH);          // Fan MOSFET on - enable fans
     analogWrite(MOTOR2_PWM_PIN, PUMP_MAX_SPEED); // Pump max
-    analogWrite(FAN_PWM_PIN, FAN_LOW_SPEED);     // Fan low
+    setFanOperation(FAN_LOW_SPEED);              // Fan low sequenced
     break;
 
   case PUMP_MAX_FAN_MAX:
     Serial.println("State: PUMP MAX + FAN MAX");
-    digitalWrite(FAN_ENABLE_PIN, HIGH);          // Fan MOSFET on - enable fans
     analogWrite(MOTOR2_PWM_PIN, PUMP_MAX_SPEED); // Pump max
-    analogWrite(FAN_PWM_PIN, FAN_MAX_SPEED);     // Fan max
+    setFanOperation(FAN_MAX_SPEED);              // Fan max sequenced
     break;
   }
 }
@@ -270,11 +295,8 @@ void checkSerialCommands() {
             fanPwmValue = constrain(pwm_value, 0, 255);
             Serial.print("Manual override: Setting Fan speed to ");
             Serial.println(fanPwmValue);
-            // Enable MOSFET if setting non-zero speed
-            if (fanPwmValue > 0) {
-              digitalWrite(FAN_ENABLE_PIN, HIGH);
-            }
-            analogWrite(FAN_PWM_PIN, fanPwmValue);
+            // Use sequenced helper
+            setFanOperation(fanPwmValue);
           } else if (strcmp(motor_id, "s2") == 0) {
             pumpPwmValue = constrain(pwm_value, 0, 255);
             Serial.print("Manual override: Setting Pump speed to ");
