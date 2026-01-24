@@ -5,7 +5,7 @@
 #include <tacho.h>
 
 // Version (must match git commit tag)
-const char* VERSION = "v0.1.11";
+const char* VERSION = "v0.1.12";
 
 // Pin definitions
 const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
@@ -212,18 +212,21 @@ void loop() {
 void setFanOperation(int speed) {
   speed = constrain(speed, 0, 255);
 
+  // Invert PWM for optocoupler (optocoupler inverts the signal)
+  int invertedSpeed = (speed > 0) ? (255 - speed) : 255;
+
   if (speed > 0) {
     // Turning ON (or changing speed)
     // If Optos are currently OFF, we perform the startup sequence
     if (digitalRead(OPTO_ANODE_PIN) == LOW) {
       digitalWrite(FAN_ENABLE_PIN, HIGH);
-      analogWrite(FAN_PWM_PIN, speed);
+      analogWrite(FAN_PWM_PIN, invertedSpeed);
       delay(200); // Startup delay for optocouplers
       digitalWrite(OPTO_ANODE_PIN, HIGH);
     } else {
       // Already active, just update speed and ensure allowed
       digitalWrite(FAN_ENABLE_PIN, HIGH);
-      analogWrite(FAN_PWM_PIN, speed);
+      analogWrite(FAN_PWM_PIN, invertedSpeed);
       digitalWrite(OPTO_ANODE_PIN, HIGH);
     }
   } else {
@@ -233,7 +236,7 @@ void setFanOperation(int speed) {
       digitalWrite(OPTO_ANODE_PIN, LOW);
       delay(200); // Shutdown delay
     }
-    analogWrite(FAN_PWM_PIN, 0);
+    analogWrite(FAN_PWM_PIN, 255);
     digitalWrite(FAN_ENABLE_PIN, LOW);
   }
 }
