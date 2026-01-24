@@ -87,8 +87,9 @@ void handleRoot() {
       <strong>WiFi:</strong> )" + String(WiFi.RSSI()) + R"( dBm
     </div>
     <div style="text-align: center;">
+      <a href="/dashboard">📊 Dashboard</a>
       <a href="/firmware">🔧 Firmware Update</a>
-      <a href="/status">📊 Status</a>
+      <a href="/status">📈 Status</a>
     </div>
   </div>
 </body>
