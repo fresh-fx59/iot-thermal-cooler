@@ -4,6 +4,9 @@
 #include <sensors.h>
 #include <tacho.h>
 
+// Version (must match git commit tag)
+const char* VERSION = "v0.1.9";
+
 // Pin definitions
 const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
 const int FAN_ENABLE_PIN = 0;  // D3 - MOSFET gate control (main power switch)

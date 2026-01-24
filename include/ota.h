@@ -15,6 +15,7 @@
 #include <dashboard_html.h>
 
 // Forward declarations for accessing main.cpp variables
+extern const char* VERSION;
 extern TemperatureSensors* tempSensors;
 extern TachoMonitor* tachoMonitor;
 extern AutoController* autoController;
@@ -72,6 +73,7 @@ void handleRoot() {
     body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
     .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 500px; width: 100%; }
     h1 { color: #333; margin-bottom: 10px; }
+    .version { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
     .info { background: #e3f2fd; padding: 15px; border-radius: 4px; margin: 20px 0; border-left: 4px solid #2196F3; color: #1565c0; font-size: 14px; }
     a { display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; border-radius: 4px; text-decoration: none; font-weight: bold; margin: 10px 5px; }
     a:hover { opacity: 0.9; }
@@ -80,6 +82,7 @@ void handleRoot() {
 <body>
   <div class="container">
     <h1>🌡️ Thermal Cooler Controller</h1>
+    <div class="version">)" + String(VERSION) + R"(</div>
     <div class="info">
       <strong>Device:</strong> ESP8266 Thermal Cooler<br>
       <strong>Platform:</strong> NodeMCU v2<br>
@@ -101,6 +104,7 @@ void handleRoot() {
 // Status endpoint
 void handleStatus() {
   String json = "{";
+  json += "\"version\":\"" + String(VERSION) + "\",";
   json += "\"free_heap\":" + String(ESP.getFreeHeap()) + ",";
   json += "\"chip_id\":\"" + String(ESP.getChipId(), HEX) + "\",";
   json += "\"cpu_freq\":" + String(ESP.getCpuFreqMHz()) + ",";

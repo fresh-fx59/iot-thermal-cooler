@@ -25,16 +25,23 @@ v[VERSION]: [concise description in lowercase]
 ```
 
 **Workflow Steps** (execute automatically after completing changes):
-1. Stage only the files you modified: `git add <specific-files>`
-2. Determine the next version number by checking latest commit
-3. Create commit with format: `git commit -m "v[VERSION]: [description]"`
-4. Include co-authored-by line in commit message
-5. Inform user that changes are committed with version number
+1. Determine the next version number by checking latest commit
+2. Update the VERSION constant in `src/main.cpp` to match the new version
+3. Stage only the files you modified: `git add <specific-files>`
+4. Create commit with format: `git commit -m "v[VERSION]: [description]"`
+5. Include co-authored-by line in commit message
+6. Inform user that changes are committed with version number
 
 **Examples**:
 - Bug fix: `v0.1.6: fix fan speed control in web api using setFanOperation`
 - Feature: `v0.2.0: add mqtt integration for remote monitoring`
 - Breaking: `v1.0.0: migrate from esp8266 to esp32 platform`
+
+**Version Display**:
+- Version is defined in `src/main.cpp` as `const char* VERSION = "v0.1.8";`
+- Displayed on home page (root endpoint) below the title
+- Available via `/status` API endpoint in JSON response
+- CRITICAL: Always update VERSION constant in main.cpp when incrementing version
 
 ## Build System
 
