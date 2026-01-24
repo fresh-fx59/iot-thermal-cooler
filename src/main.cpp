@@ -9,7 +9,6 @@ const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
 const int FAN_ENABLE_PIN = 0;  // D3 - MOSFET gate control (main power switch)
 const int BUTTON_PIN = 12;     // D6
 const int MOTOR2_PWM_PIN = 5;  // D1 - Pump PWM control
-const int PUMP_TACHO_PIN = 4;  // D2 - Pump tachometer
 const int FAN_TACHO_PIN = 2;   // D4 - Fan tachometer
 const int DS18B20_PIN = 13;    // D7 - Temperature sensors (OneWire)
 const int OPTO_ANODE_PIN = 15; // D8 - Optocoupler Anode Power
@@ -78,7 +77,6 @@ void setup() {
   // Power up optocouplers (D8) - Initially OFF
   pinMode(OPTO_ANODE_PIN, OUTPUT);
   digitalWrite(OPTO_ANODE_PIN, LOW);
-  pinMode(PUMP_TACHO_PIN, INPUT_PULLUP);
   pinMode(FAN_TACHO_PIN, INPUT_PULLUP);
 
   analogWriteFreq(PWM_FREQUENCY);
@@ -98,7 +96,7 @@ void setup() {
 
   // Initialize tachometer monitoring
   Serial.println("Initializing tachometer monitoring...");
-  tachoMonitor = new TachoMonitor(PUMP_TACHO_PIN, FAN_TACHO_PIN);
+  tachoMonitor = new TachoMonitor(FAN_TACHO_PIN);
   tachoMonitor->begin();
 
   // Initialize automatic controller
@@ -202,9 +200,7 @@ void loop() {
     Serial.print("°C, Temp2: ");
     Serial.print(tempSensors->temp2);
     Serial.print("°C | Fan RPM: ");
-    Serial.print(tachoMonitor->fanRpm);
-    Serial.print(", Pump RPM: ");
-    Serial.println(tachoMonitor->pumpRpm);
+    Serial.println(tachoMonitor->fanRpm);
     lastPrintTime = millis();
   }
 }
