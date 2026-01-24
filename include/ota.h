@@ -25,6 +25,7 @@ extern int fanPwmValue;
 extern const int FAN_ENABLE_PIN;
 extern const int FAN_PWM_PIN;
 extern const int MOTOR2_PWM_PIN;
+extern void setFanOperation(int speed); // Forward declaration for fan control helper
 
 // OTA configuration
 const char* OTA_HOSTNAME = "esp8266-thermal-cooler";
@@ -218,12 +219,11 @@ void handleApiFan() {
     fanPwmValue = constrain(fanPwmValue, 0, 255);
   }
 
+  // Use setFanOperation() for proper optocoupler sequencing
   if (fanEnabled && fanPwmValue > 0) {
-    digitalWrite(FAN_ENABLE_PIN, HIGH);
-    analogWrite(FAN_PWM_PIN, fanPwmValue);
+    setFanOperation(fanPwmValue);
   } else {
-    digitalWrite(FAN_ENABLE_PIN, LOW);
-    analogWrite(FAN_PWM_PIN, 0);
+    setFanOperation(0);
     fanEnabled = false;
   }
 
@@ -253,8 +253,11 @@ void handleApiFanAdjust() {
     fanPwmValue = constrain(fanPwmValue - 10, 0, 255);
   }
 
+  // Use setFanOperation() for proper optocoupler sequencing
   if (fanEnabled && fanPwmValue > 0) {
-    analogWrite(FAN_PWM_PIN, fanPwmValue);
+    setFanOperation(fanPwmValue);
+  } else if (fanPwmValue == 0) {
+    setFanOperation(0);
   }
 
   String response = "{\"success\":true,\"newPwm\":" + String(fanPwmValue) + "}";
