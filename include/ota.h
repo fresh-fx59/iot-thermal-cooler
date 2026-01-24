@@ -136,7 +136,7 @@ void handleApiSensors() {
   doc["temp1"] = tempSensors->temp1;
   doc["temp2"] = tempSensors->temp2;
   doc["fanRpm"] = tachoMonitor->fanRpm;
-  doc["pumpRpm"] = tachoMonitor->pumpRpm;
+  // pumpRpm removed: pump has no tacho input (removed in v0.1.3 due to +12v vulnerability)
   doc["timestamp"] = millis();
 
   String response;
