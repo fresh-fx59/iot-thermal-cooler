@@ -30,7 +30,7 @@ int lastButtonReading = HIGH;
 
 // --- Motor Speed Control Variables ---
 const int PUMP_MAX_SPEED = 255;
-const int FAN_LOW_SPEED = 0; // Minimal passive spin from pump EM coupling
+const int FAN_LOW_SPEED = 85; // Low speed ~33% PWM
 const int FAN_MAX_SPEED = 255;
 
 // Variables used for serial command control
