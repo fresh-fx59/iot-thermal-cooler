@@ -156,7 +156,7 @@ Wiring Details
 NodeMCU
 GND connected to Vout- of the DC-DC 12V-5V Converter and common ground (12V Power Supply -).
 Vin connected to Vout+ of the DC-DC 12V-5V Converter.
-D1 connected to Gate of the N-Channel MOSFET (Pump Logic).
+D1 connected to pin1 of a 220 Ohm Resistor, pin2 connected to Gate of the N-Channel MOSFET (pump control with gate current limiting).
 D5 connected to pin1 of a 220 Ohm Resistor (fan PWM control signal).
 D8 connected to pin1 of a 220 Ohm Resistor (PC817 optocoupler for fan power control).
 D2 connected to pin2 of a 330 Ohm Resistor (fan TACHO/SENSE input) - **Moved from D4 for Boot Safety**.
@@ -166,7 +166,7 @@ D7 connected to DQ of both DS18B20 sensors.
 
 N-Channel MOSFET (Pump Control - Low-Side Switching)
 **Component:** IRLZ44N (Logic Level MOSFET)
-Gate connected to NodeMCU D1 (Direct or via small resistor).
+Gate connected to NodeMCU D1 via 220 Ohm resistor (gate current limiting, reduces ringing).
 Drain connected to Pump Negative (GND return).
 Source connected to Common Ground (12V Power Supply -).
 

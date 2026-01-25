@@ -5,7 +5,7 @@
 #include <tacho.h>
 
 // Version (must match git commit tag)
-const char *VERSION = "v0.1.17";
+const char *VERSION = "v0.1.18";
 
 // Pin definitions
 const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
