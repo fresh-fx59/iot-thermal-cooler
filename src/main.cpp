@@ -5,7 +5,7 @@
 #include <tacho.h>
 
 // Version (must match git commit tag)
-const char *VERSION = "v0.1.18";
+const char *VERSION = "v0.1.19";
 
 // Pin definitions
 const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
@@ -293,10 +293,6 @@ void checkSerialCommands() {
             pumpPwmValue = constrain(pwm_value, 0, 255);
             Serial.print("Manual override: Setting Pump speed to ");
             Serial.println(pumpPwmValue);
-            // Enable MOSFET if setting non-zero speed
-            if (pumpPwmValue > 0) {
-              digitalWrite(FAN_ENABLE_PIN, HIGH);
-            }
             analogWrite(MOTOR2_PWM_PIN, pumpPwmValue);
           } else {
             Serial.println("Unknown command. Use s1 or s2.");
