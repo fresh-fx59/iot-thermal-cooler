@@ -1,6 +1,6 @@
 ESP8266 IoT thermal cooler: pump+fan PWM, 3 modes (button/manual/auto), OTA, web API, temp sensors, RPM monitor
 
-AUTO-COMMIT: ALWAYS version+commit after ANY code change unless explicitly told not to. Steps: (1)get ver from latest commit (2)update VERSION in src/main.cpp (3)git add files (4)commit "v[VER]: desc" +coauthor (5)NO PUSH. SemVer: PATCH=bugfix, MINOR=feature, MAJOR=breaking. Ver location: src/main.cpp `const char* VERSION = "v0.1.x";` shown on homepage+/status. Do this automatically without asking.
+AUTO-COMMIT: Commit when feature is implemented or fix is done (not on every file change). Steps: (1)get ver from latest commit (2)update VERSION in src/main.cpp (3)git add files (4)commit "v[VER]: desc" +coauthor (5)NO PUSH. SemVer: PATCH=bugfix, MINOR=feature, MAJOR=breaking. Ver location: src/main.cpp `const char* VERSION = "v0.1.x";` shown on homepage+/status
 
 BUILD: platformio run|--target upload|device monitor|--target uploadfs|--upload-port esp8266-thermal-cooler.local
 
