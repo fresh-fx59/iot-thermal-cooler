@@ -208,6 +208,202 @@ G (Gate) connected to PC817 Collector and 10000 Ohm pull-up resistor.
 D (Drain) connected to Fan +12V (Pin 2).
 S (Source) connected to +12V Power Supply.
 
+---
 
+# Incident Reports
 
+## Incident: NodeMCU RX Pin Boot Failure (v0.1.22)
+
+**Date:** 2026-01-26
+**Severity:** Hardware defect - Workaround implemented
+**Status:** Resolved
+
+### Summary
+
+New NodeMCU board failed to boot unless USB programmer's TX pin (at 5V HIGH) or direct 3.3V was connected to ESP8266 RX (GPIO3). The board would not start with normal power-only configuration.
+
+### Symptoms
+
+- ESP8266 fails to boot with only power connected
+- Boots successfully when USB programmer TX → ESP8266 RX + grounds connected
+- Boots successfully when RX directly connected to 3.3V
+- All other pins and functions working correctly
+
+### Diagnosis Process
+
+1. **Initial hypothesis:** Floating EN pin or missing pull-up resistors
+   - **Result:** Eliminated - Other NodeMCU boards work fine without external resistors
+
+2. **Power supply issues:** Voltage drops or noise during WiFi startup
+   - **Result:** Eliminated - DC-DC stable at 5.1V, large capacitors didn't help
+   - Pump and fan disconnected during testing
+
+3. **Ground reference problems:** Poor ground connections
+   - **Result:** Eliminated - Tried multiple ground points, no change
+
+4. **RX pin pull-up strength:** Tested pull-up resistors
+   - **Result:** 10kΩ, 5kΩ, 2kΩ all failed to allow boot
+   - Direct connection to 3.3V works perfectly
+
+### Root Cause
+
+**Defective GPIO3 (RX) pin on this specific NodeMCU board.**
+
+The RX pin requires HIGH state during boot for normal operation. This board has either:
+- Excessive leakage current pulling RX LOW
+- Internal defect in RX circuitry
+- Manufacturing flaw
+
+Evidence:
+- Resistance measurement between RX and GND shows no detectable resistance (abnormal)
+- Even strong pull-ups (2kΩ) insufficient to bring RX HIGH
+- Direct connection to 3.3V required to boot
+- Other GPIO pins work normally
+
+### Solution
+
+**Workaround:** Connect RX pin directly to 3.3V
+
+```
+NodeMCU RX pin → direct wire → NodeMCU 3V3 pin
+```
+
+**Trade-offs:**
+- ✅ ESP8266 boots and operates normally
+- ✅ Can still upload firmware and use OTA updates
+- ✅ Can send serial commands (TX works)
+- ❌ Cannot receive serial data for debugging (RX disabled)
+
+This is acceptable since the project primarily uses:
+- OTA updates for firmware
+- Web API for control
+- Dashboard for monitoring
+
+### Potential Circuit Damage Assessment
+
+**Fan Tacho voltage divider check:**
+
+The circuit has fan TACHO → 330Ω → D2. If fan tacho outputs 12V (instead of open-collector), this could damage ESP8266.
+
+**Verification:** RPMs display correctly on dashboard, suggesting tacho is open-collector (safe design) and not causing overvoltage.
+
+**Conclusion:** RX pin defect likely manufacturing fault, not caused by circuit design.
+
+### Lessons Learned
+
+1. Not all NodeMCU boards are created equal - manufacturing quality varies
+2. Individual GPIO pins can fail while rest of chip works fine
+3. Boot issues with specific pin requirements can masquerade as power or ground problems
+4. Methodical elimination testing is essential (tried power, ground, pull-ups before identifying pin defect)
+5. Direct connection testing reveals pin-specific issues that resistors mask
+
+---
+
+## Incident: v0.1.12 Boot Failure and High-Side Switching Migration
+
+**Date:** 2026-01-25
+**Severity:** Critical - Device bricked
+**Status:** Resolved via hardware redesign
+
+### Summary
+
+Firmware v0.1.12 attempted to fix 4-pin PWM fan speed control by inverting PWM values. The firmware worked correctly after OTA update but caused NodeMCU to fail on power cycle, entering an unrecoverable boot loop. This incident led to complete hardware redesign using high-side P-channel MOSFET switching.
+
+### Timeline
+
+1. **Initial Problem:** Dashboard fan speed control inverted - setting speed to 10 caused max RPM
+2. **v0.1.12 Change:** Added PWM inversion in `setFanOperation()` - **FATAL ERROR**
+3. **Immediate Result:** OTA update succeeded, device continued working
+4. **After Power Cycle:** Device failed to boot
+   - Fan started spinning at low speed (unexpected)
+   - Blue LED constantly on
+   - Serial output showed garbage/boot loop data
+   - Could not enter flash mode via USB
+   - WiFi never initialized
+5. **v0.1.13:** Reverted PWM inversion, but device already bricked
+6. **Recovery:** Device unrecoverable, declared dead
+
+### Root Cause Analysis
+
+**Original design vulnerability (low-side switching):**
+
+```
++12V → Fan → N-MOSFET → GND
+         ↑
+      PWM + Power control via optocoupler
+```
+
+**Problem during boot:**
+- D8 (GPIO15) MUST be LOW during ESP8266 boot (hardware requirement)
+- Optocoupler OFF during boot → no isolation active
+- D5/D4 GPIO pins uninitialized → vulnerable to backfeed from +12V fan
+- PWM inversion created voltage conflicts during boot sequence
+- Backfeed or conflict damaged ESP8266/corrupted flash
+
+**Why it worked after OTA but failed after power cycle:**
+- After OTA: GPIO pins already initialized in safe states
+- After power cycle: 0-500ms vulnerable boot window with undefined GPIO states
+
+### Solution: High-Side Switching with P-Channel MOSFET
+
+**New design implemented:**
+
+```
+ESP8266 D8 → 220Ω → PC817 LED → GND
+PC817 Collector → IRF4905 Gate (+ 10kΩ pull-up to +12V)
+PC817 Emitter → GND
+
++12V → IRF4905 (P-MOSFET) → Fan +12V
+Fan GND → System GND (permanent connection)
+```
+
+**Why this is safe:**
+- ✅ D8 LOW during boot → Optocoupler OFF → P-MOSFET OFF → Fan has ZERO power
+- ✅ No backfeed possible - fan unpowered during entire boot sequence
+- ✅ Stable ground reference - fan GND permanently connected
+- ✅ Complete galvanic isolation between 3.3V and 12V domains
+- ✅ Fail-safe default - MOSFET defaults to OFF when optocoupler inactive
+
+### Hardware Migration
+
+**v0.1.2 - v0.1.17:** Migrated to high-side switching
+- Moved fan control to P-channel MOSFET (IRF4905) via PC817 optocoupler
+- Moved tacho from D4 (GPIO2) to D2 (GPIO4) for boot safety
+- Removed direct fan enable pin (D3)
+- Updated all safety documentation
+
+**Result:** Zero boot failures since migration. System is now boot-safe by design.
+
+### Lessons Learned
+
+1. **Boot safety is paramount** - Hardware MUST be safe during worst-case boot states
+2. **Low-side switching is problematic** - Creates floating ground and backfeed risks
+3. **High-side switching is safer** - Load has zero power when off, eliminating backfeed
+4. **Power cycle testing is essential** - OTA updates mask boot-time problems
+5. **4-pin PWM fans are NOT voltage controlled** - Never invert PWM values
+6. **Hardware changes first** for safety-critical issues, not firmware workarounds
+7. **ESP8266 boot pins have strict requirements** - GPIO15 must be LOW
+
+### Technical Details
+
+**ESP8266 Boot Mode Requirements:**
+
+| GPIO | Boot Requirement |
+|------|------------------|
+| GPIO0 (D3) | HIGH |
+| GPIO2 (D4) | HIGH |
+| GPIO15 (D8) | LOW |
+
+**Boot sequence vulnerable window:** 0-500ms where GPIO states are undefined or boot-constrained.
+
+### Current Status
+
+All action items completed:
+- ✅ High-side switching implemented with P-channel MOSFET + optocoupler
+- ✅ Tacho moved to boot-safe pin (D2/GPIO4)
+- ✅ Wiring diagram updated in README.md
+- ✅ Extensive cold boot testing completed
+- ✅ Documentation updated (CLAUDE.md, README.md)
+
+Hardware now safe by design. No firmware-level boot safety workarounds required.
 

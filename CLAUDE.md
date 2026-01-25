@@ -4,7 +4,9 @@ AUTO-COMMIT: Commit when feature is implemented or fix is done (not on every fil
 
 BUILD: platformio run|--target upload|device monitor|--target uploadfs|--upload-port esp8266-thermal-cooler.local
 
-HW: ESP8266 NodeMCU v2, PWM 25kHz 0-255. PINS: FAN_PWM=D5/GPIO14(to fan via 220Ω), FAN_POWER=D8/GPIO15(P-MOSFET IRF4905 via PC817), MOTOR2_PWM=D1/GPIO5(to pump N-MOSFET IRLZ44N gate via 220Ω), FAN_TACHO=D2/GPIO4(from fan via 330Ω, moved from D4 for boot safety), BUTTON=D6/GPIO12(pullup), DS18B20=D7/GPIO13(OneWire). HIGH-SIDE SWITCHING: PC817 optocoupler isolates 3.3V ESP8266 from 12V P-channel MOSFET gate. Fan GND permanently connected to system GND. D8→220Ω→PC817 LED controls IRF4905 gate via 10kΩ pull-up. Boot safe: D8 LOW→opto OFF→MOSFET OFF→fan has zero power. Pump: low-side N-MOSFET with flyback diode+10Ω snubber. NO pump tacho(v0.1.3 +12V vuln). Fan seq: analogWrite(D5,speed)→200ms→D8 HIGH(power on); off: D8 LOW(power off)→200ms→analogWrite(D5,0)
+WIRING: Complete circuit diagram and component wiring details in README.md (includes schematic, component list, safety features)
+
+HW: ESP8266 NodeMCU v2, PWM 25kHz 0-255. PINS: FAN_PWM=D5/GPIO14(to fan via 220Ω), FAN_POWER=D8/GPIO15(P-MOSFET IRF4905 via PC817), MOTOR2_PWM=D1/GPIO5(to pump N-MOSFET IRLZ44N gate via 220Ω), FAN_TACHO=D2/GPIO4(from fan via 330Ω, moved from D4 for boot safety), BUTTON=D6/GPIO12(pullup), DS18B20=D7/GPIO13(OneWire), RX/GPIO3(HARDWIRED TO 3.3V - defective pin workaround, serial RX disabled). HIGH-SIDE SWITCHING: PC817 optocoupler isolates 3.3V ESP8266 from 12V P-channel MOSFET gate. Fan GND permanently connected to system GND. D8→220Ω→PC817 LED controls IRF4905 gate via 10kΩ pull-up. Boot safe: D8 LOW→opto OFF→MOSFET OFF→fan has zero power. Pump: low-side N-MOSFET with flyback diode+10Ω snubber. NO pump tacho(v0.1.3 +12V vuln). Fan seq: analogWrite(D5,speed)→200ms→D8 HIGH(power on); off: D8 LOW(power off)→200ms→analogWrite(D5,0)
 
 MODES(main.cpp:50-54): MODE_BUTTON(button cycles states), MODE_MANUAL(web API), MODE_AUTO(temp+hysteresis). Mutex, button overrides. STATES(18-23): ALL_OFF=0, PUMP_MAX=1(255,0), PUMP_MAX_FAN_LOW=2(255,85), PUMP_MAX_FAN_MAX=3(255,255)
 
@@ -16,4 +18,4 @@ CRITICAL: HIGH-SIDE P-MOSFET PROTECTION - Fan uses P-channel MOSFET (IRF4905) co
 
 SERIAL: s1/s2 0-255(manual override,constrain,32B buf,\n|\r). secret.h(gitignore): SSID,SSID_PASSWORD,OTA_USER,OTA_PASSWORD
 
-HIST: v0.1.17(move tacho D4→D2 boot safety, rm D3 FAN_ENABLE), v0.1.16(README circuit docs), v0.1.15(incident report), v0.1.14(opto protection docs), v0.1.13(revert PWM inversion), v0.1.12(PWM invert FATAL), v0.1.5(rm pumpRpm API), v0.1.4(fan low 0→85), v0.1.3(rm pump tacho), v0.1.2(+P-MOSFET high-side), v0.1.1(schematic match)
+HIST: v0.1.22(RX pin defect workaround - hardwired to 3.3V, incidents to README), v0.1.17(move tacho D4→D2 boot safety, rm D3 FAN_ENABLE), v0.1.16(README circuit docs), v0.1.15(incident report), v0.1.14(opto protection docs), v0.1.13(revert PWM inversion), v0.1.12(PWM invert FATAL), v0.1.5(rm pumpRpm API), v0.1.4(fan low 0→85), v0.1.3(rm pump tacho), v0.1.2(+P-MOSFET high-side), v0.1.1(schematic match)
