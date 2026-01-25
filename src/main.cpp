@@ -5,14 +5,13 @@
 #include <tacho.h>
 
 // Version (must match git commit tag)
-const char* VERSION = "v0.1.16";
+const char *VERSION = "v0.1.17";
 
 // Pin definitions
 const int FAN_PWM_PIN = 14;    // D5 - PWM speed control
-const int FAN_ENABLE_PIN = 0;  // D3 - MOSFET gate control (main power switch)
 const int BUTTON_PIN = 12;     // D6
 const int MOTOR2_PWM_PIN = 5;  // D1 - Pump PWM control
-const int FAN_TACHO_PIN = 2;   // D4 - Fan tachometer
+const int FAN_TACHO_PIN = 4;   // D2 - Fan tachometer (Moved from D4 for safety)
 const int DS18B20_PIN = 13;    // D7 - Temperature sensors (OneWire)
 const int OPTO_ANODE_PIN = 15; // D8 - Optocoupler Anode Power
 const int PWM_FREQUENCY = 25000;
@@ -74,7 +73,6 @@ void setup() {
   Serial.println("----------------------------------");
 
   pinMode(FAN_PWM_PIN, OUTPUT);
-  pinMode(FAN_ENABLE_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(MOTOR2_PWM_PIN, OUTPUT);
   // Power up optocouplers (D8) - Initially OFF
@@ -86,8 +84,6 @@ void setup() {
   analogWriteRange(255);
 
   // Ensure fans are OFF initially
-  digitalWrite(FAN_ENABLE_PIN,
-               LOW); // MOSFET off (fans completely disconnected)
   analogWrite(FAN_PWM_PIN, 0);
   analogWrite(MOTOR2_PWM_PIN, 0);
 
@@ -216,13 +212,11 @@ void setFanOperation(int speed) {
     // Turning ON (or changing speed)
     // If Optos are currently OFF, we perform the startup sequence
     if (digitalRead(OPTO_ANODE_PIN) == LOW) {
-      digitalWrite(FAN_ENABLE_PIN, HIGH);
       analogWrite(FAN_PWM_PIN, speed);
       delay(200); // Startup delay for optocouplers
       digitalWrite(OPTO_ANODE_PIN, HIGH);
     } else {
       // Already active, just update speed and ensure allowed
-      digitalWrite(FAN_ENABLE_PIN, HIGH);
       analogWrite(FAN_PWM_PIN, speed);
       digitalWrite(OPTO_ANODE_PIN, HIGH);
     }
@@ -234,7 +228,6 @@ void setFanOperation(int speed) {
       delay(200); // Shutdown delay
     }
     analogWrite(FAN_PWM_PIN, 0);
-    digitalWrite(FAN_ENABLE_PIN, LOW);
   }
 }
 

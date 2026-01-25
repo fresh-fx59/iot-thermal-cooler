@@ -156,43 +156,57 @@ Wiring Details
 NodeMCU
 GND connected to Vout- of the DC-DC 12V-5V Converter and common ground (12V Power Supply -).
 Vin connected to Vout+ of the DC-DC 12V-5V Converter.
-D1 connected to pin1 of a 220 Ohm Resistor (pump N-channel MOSFET gate control).
+D1 connected to Gate of the N-Channel MOSFET (Pump Logic).
 D5 connected to pin1 of a 220 Ohm Resistor (fan PWM control signal).
 D8 connected to pin1 of a 220 Ohm Resistor (PC817 optocoupler for fan power control).
-D4 connected to pin2 of a 330 Ohm Resistor (fan TACHO/SENSE input).
+D2 connected to pin2 of a 330 Ohm Resistor (fan TACHO/SENSE input) - **Moved from D4 for Boot Safety**.
 D6 connected to Pin 2 (in) of the Pushbutton.
 D7 connected to DQ of both DS18B20 sensors.
 3V3 connected to VDD of both DS18B20 sensors and pin2 of a 5000 Ohm Resistor.
+
 N-Channel MOSFET (Pump Control - Low-Side Switching)
-Gate connected to pin2 of a 220 Ohm Resistor (controlled by NodeMCU D1).
-Drain connected to pin1 of a 10 Ohm Resistor (pump ground return path).
-Source connected to common ground (12V Power Supply -).
-Diode
-Cathode connected to pin1 of a 10000 Ohm Resistor and S of the Mosfet IRF4905.
-Anode connected to pin2 of a 10 Ohm Resistor and - of the Electrolytic Capacitor.
+**Component:** IRLZ44N (Logic Level MOSFET)
+Gate connected to NodeMCU D1 (Direct or via small resistor).
+Drain connected to Pump Negative (GND return).
+Source connected to Common Ground (12V Power Supply -).
+
+Pump Flyback Protection (Diode + Resistor Snubber)
+To protect the MOSFET from inductive spikes:
+**Diode:** Generic Rectifier (e.g., 1N4007)
+**Resistor:** 10 Ohm
+**Connection:**
+- Diode Cathode (Striped end) -> +12V (Pump Positive)
+- Diode Anode -> 10 Ohm Resistor -> MOSFET Drain
+*(This creates a path for inductive current to recirculate when the pump turns off)*
+
 DC-DC 12V-5V Converter
 Vin+ connected to + of the 12V Power Supply, +12V of the OC-300T PUMP, and + of the Electrolytic Capacitor.
 Vin- connected to Source of the MOSFET and - of the 12V Power Supply.
+
 OC-300T PUMP
-GND connected to anode of the Diode.
+GND connected to MOSFET Drain.
++12V connected to +12V Power Supply.
+
 Pushbutton
-Pin 4 (out) connected to GND of the first DS18B20 sensor and Cathode of the PC817 Optotransistor.
+Pin 4 (out) connected to GND.
 Pin 2 (in) connected to D6 of the NodeMCU.
+
 ID-COOLING WF-14025-XT-BLACK PWM FAN (High-Side Switching)
-GND (Pin 1) connected to common ground (12V Power Supply - / NodeMCU GND) - PERMANENT CONNECTION, NOT SWITCHED.
-+12V (Pin 2) connected to D of the Mosfet IRF4905 (P-channel controls power).
-SENSE/TACHO (Pin 3) connected to pin1 of a 330 Ohm Resistor, pin2 connected to NodeMCU D4.
+GND (Pin 1) connected to common ground (12V Power Supply - / NodeMCU GND) - PERMANENT CONNECTION.
++12V (Pin 2) connected to D of the Mosfet IRF4905 (switched power).
+SENSE/TACHO (Pin 3) connected to pin1 of a 330 Ohm Resistor, pin2 connected to **NodeMCU D2** (GPIO4).
 PWM (Pin 4) connected to pin1 of a 220 Ohm Resistor, pin2 connected to NodeMCU D5.
+
 PC817 Optocoupler (Fan Power Control Isolation)
 Anode connected to pin2 of a 220 Ohm Resistor (from NodeMCU D8).
 Cathode connected to common ground (NodeMCU GND).
 Emitter connected to common ground (NodeMCU GND).
-Collector connected to pin2 of a 10000 Ohm Resistor and G of the Mosfet IRF4905 (pulls gate LOW when D8 HIGH).
+Collector connected to pin2 of a 10000 Ohm Resistor and G of the Mosfet IRF4905.
 
 Mosfet IRF4905 (P-Channel Fan Power Control)
 G (Gate) connected to PC817 Collector and 10000 Ohm pull-up resistor.
-D (Drain) connected to Fan +12V (Pin 2) - switches power to fan.
-S (Source) connected to +12V Power Supply (via Diode Cathode) and 10000 Ohm pull-up resistor.
+D (Drain) connected to Fan +12V (Pin 2).
+S (Source) connected to +12V Power Supply.
 
 
 
