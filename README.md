@@ -83,8 +83,8 @@ If WiFi connection fails during boot, the device continues to operate normally i
 
 # auto generated product description via cirkit designer
 
-https://docs.google.com/document/d/1ATt4wnyA4s2Cg-ykC7qcixa3RvMnrjiJkKSMndhx9D0/edit?tab=t.0
-
+Summary
+This circuit is designed to control a id-cooling WF-14025-XT-BLACK PWM fan and an OC-300T pump using a NodeMCU microcontroller. The circuit includes various components such as resistors, MOSFETs, diodes, and capacitors to manage power distribution and signal control. The NodeMCU is programmed to handle inputs from a pushbutton and temperature sensors (DS18B20) to regulate the fan and pump operation.
 Component List
 NodeMCU
 Description: A microcontroller based on the ESP8266, used for controlling the circuit.
@@ -93,97 +93,107 @@ MOSFET
 Description: Used for switching and amplifying electronic signals.
 Pins: Gate, Drain, Source
 Diode
-Description: Allows current to flow in one direction, used for protection.
+Description: Allows current to flow in one direction only, used for protection.
 Pins: Cathode, Anode
-Resistor (220 Ohms)
-Description: Limits current flow and divides voltages.
-Pins: Pin1, Pin2
+Resistors
+Description: Used to limit current flow and divide voltages.
+Values: 220 Ohms, 10 Ohms, 330 Ohms, 5000 Ohms, 10000 Ohms
+Pins: pin1, pin2
 DC-DC 12V-5V Converter
-Description: Steps down voltage from 12V to 5V.
+Description: Converts 12V input to 5V output for powering the NodeMCU.
 Pins: Vout-, Vout+, Vin-, Vin+
-Resistor (330 Ohms)
-Description: Limits current flow and divides voltages.
-Pins: Pin1, Pin2
 12V Power Supply
 Description: Provides 12V power to the circuit.
 Pins: +, -
-Electrolytic Capacitor (25µF)
+Electrolytic Capacitor
 Description: Stores electrical energy temporarily.
+Capacitance: 0.000025 Farads
 Pins: -, +
-Resistor (10 Ohms)
-Description: Limits current flow and divides voltages.
-Pins: Pin1, Pin2
 OC-300T PUMP 12V 0.5A
 Description: A 12V pump used for fluid movement.
 Pins: GND, +12V, TACHO
 Pushbutton
-Description: Used for user input to control the circuit.
+Description: A simple switch mechanism for controlling the circuit.
 Pins: Pin 3 (out), Pin 4 (out), Pin 1 (in), Pin 2 (in)
 Noctua PWM FAN
 Description: A fan with PWM control for speed regulation.
 Pins: GND, +12V, SENSE, PWM
-DS18B20 Temperature Sensor
-Description: Digital temperature sensor for monitoring.
+DS18B20 Temperature Sensors
+Description: Digital temperature sensors for monitoring temperature.
 Pins: VDD, DQ, GND
 PC817 Optotransistor
 Description: Used for isolating different sections of the circuit.
 Pins: Anode, Cathode, Collector, Emitter
+Mosfet IRF4905
+Description: P-channel MOSFET used for switching.
+Pins: G, D, S
+
+## Circuit Architecture & Safety Features
+
+### Fan Control (High-Side P-Channel MOSFET Switching)
+The fan uses **high-side switching** with a P-channel MOSFET (IRF4905) controlled via PC817 optocoupler isolation:
+- **Boot Safety**: During ESP8266 boot, GPIO15 (D8) is LOW → optocoupler OFF → P-channel MOSFET OFF → fan has ZERO power
+- **No Backfeed Risk**: Fan ground is permanently connected to system ground (not switched)
+- **Galvanic Isolation**: PC817 optocoupler provides complete isolation between 3.3V and 12V domains
+- **Fail-Safe Default**: 10kΩ pull-up resistor ensures MOSFET defaults to OFF state when optocoupler is inactive
+
+### Pump Control (Low-Side N-Channel MOSFET Switching)
+The pump uses **low-side switching** with an N-channel MOSFET:
+- Controlled by NodeMCU D1
+- Switches the ground path of the pump
+
+### Common Ground Architecture
+All grounds are connected to a common ground point (12V Power Supply -):
+- NodeMCU GND
+- Fan GND (permanently connected - NOT switched)
+- Pump MOSFET Source
+- DC-DC Converter Vin-
+- PC817 Cathode and Emitter
+
+This ensures stable voltage references and prevents floating voltages that could damage the ESP8266.
+
 Wiring Details
 NodeMCU
-GND connected to DC-DC 12V-5V Vout-
-Vin connected to DC-DC 12V-5V Vout+
-D1 connected to Resistor (220 Ohms) Pin1
-D3 connected to Resistor (330 Ohms) Pin1
-D4 connected to PC817 Optotransistor Emitter
-D5 connected to PC817 Optotransistor Collector
-D6 connected to Pushbutton Pin 2 (in)
-D7 connected to DS18B20 DQ and Resistor (5000 Ohms) Pin1
-D8 connected to PC817 Optotransistor Anode
-3V3 connected to DS18B20 VDD and Resistor (5000 Ohms) Pin2
-MOSFET
-Gate connected to Resistor (220 Ohms) Pin2
-Drain connected to Resistor (10 Ohms) Pin2
-Source connected to 12V Power Supply -
+GND connected to Vout- of the DC-DC 12V-5V Converter and common ground (12V Power Supply -).
+Vin connected to Vout+ of the DC-DC 12V-5V Converter.
+D1 connected to pin1 of a 220 Ohm Resistor (pump N-channel MOSFET gate control).
+D5 connected to pin1 of a 220 Ohm Resistor (fan PWM control signal).
+D8 connected to pin1 of a 220 Ohm Resistor (PC817 optocoupler for fan power control).
+D4 connected to pin2 of a 330 Ohm Resistor (fan TACHO/SENSE input).
+D6 connected to Pin 2 (in) of the Pushbutton.
+D7 connected to DQ of both DS18B20 sensors.
+3V3 connected to VDD of both DS18B20 sensors and pin2 of a 5000 Ohm Resistor.
+N-Channel MOSFET (Pump Control - Low-Side Switching)
+Gate connected to pin2 of a 220 Ohm Resistor (controlled by NodeMCU D1).
+Drain connected to pin1 of a 10 Ohm Resistor (pump ground return path).
+Source connected to common ground (12V Power Supply -).
 Diode
-Cathode connected to Noctua PWM FAN +12V, Electrolytic Capacitor +, 12V Power Supply +, OC-300T PUMP 12V 0.5A +12V, and DC-DC 12V-5V Vin+
-Anode connected to Resistor (10 Ohms) Pin1 and Electrolytic Capacitor -
-Resistor (220 Ohms)
-Pin1 connected to NodeMCU D1
-Pin2 connected to MOSFET Gate
+Cathode connected to pin1 of a 10000 Ohm Resistor and S of the Mosfet IRF4905.
+Anode connected to pin2 of a 10 Ohm Resistor and - of the Electrolytic Capacitor.
 DC-DC 12V-5V Converter
-Vin+ connected to Diode Cathode
-Vin- connected to MOSFET Source
-Vout+ connected to NodeMCU Vin
-Vout- connected to NodeMCU GND
-Resistor (330 Ohms)
-Pin1 connected to Noctua PWM FAN PWM
-Pin2 connected to OC-300T PUMP 12V 0.5A TACHO
-12V Power Supply
-+ connected to Diode Cathode
-- connected to MOSFET Source
-Electrolytic Capacitor
-+ connected to Diode Cathode
-- connected to Diode Anode
-OC-300T PUMP 12V 0.5A
-GND connected to Resistor (10 Ohms) Pin1
-+12V connected to Diode Cathode
-TACHO connected to Resistor (330 Ohms) Pin2
+Vin+ connected to + of the 12V Power Supply, +12V of the OC-300T PUMP, and + of the Electrolytic Capacitor.
+Vin- connected to Source of the MOSFET and - of the 12V Power Supply.
+OC-300T PUMP
+GND connected to anode of the Diode.
 Pushbutton
-Pin 1 (in) not connected
-Pin 2 (in) connected to NodeMCU D6
-Pin 3 (out) connected to MOSFET Source
-Pin 4 (out) connected to DS18B20 GND and NodeMCU GND
-Noctua PWM FAN
-GND connected to MOSFET Drain
-+12V connected to Diode Cathode
-SENSE connected to Resistor (330 Ohms) Pin1
-PWM connected to Resistor (330 Ohms) Pin1
-DS18B20 Temperature Sensor
-VDD connected to NodeMCU 3V3
-DQ connected to NodeMCU D7 and Resistor (5000 Ohms) Pin1
-GND connected to Pushbutton Pin 4 (out) and NodeMCU GND
-PC817 Optotransistor
-Anode connected to NodeMCU D8
-Cathode connected to NodeMCU GND
-Collector connected to Resistor (330 Ohms) Pin2 and NodeMCU D5
-Emitter connected to NodeMCU D4
+Pin 4 (out) connected to GND of the first DS18B20 sensor and Cathode of the PC817 Optotransistor.
+Pin 2 (in) connected to D6 of the NodeMCU.
+ID-COOLING WF-14025-XT-BLACK PWM FAN (High-Side Switching)
+GND (Pin 1) connected to common ground (12V Power Supply - / NodeMCU GND) - PERMANENT CONNECTION, NOT SWITCHED.
++12V (Pin 2) connected to D of the Mosfet IRF4905 (P-channel controls power).
+SENSE/TACHO (Pin 3) connected to pin1 of a 330 Ohm Resistor, pin2 connected to NodeMCU D4.
+PWM (Pin 4) connected to pin1 of a 220 Ohm Resistor, pin2 connected to NodeMCU D5.
+PC817 Optocoupler (Fan Power Control Isolation)
+Anode connected to pin2 of a 220 Ohm Resistor (from NodeMCU D8).
+Cathode connected to common ground (NodeMCU GND).
+Emitter connected to common ground (NodeMCU GND).
+Collector connected to pin2 of a 10000 Ohm Resistor and G of the Mosfet IRF4905 (pulls gate LOW when D8 HIGH).
+
+Mosfet IRF4905 (P-Channel Fan Power Control)
+G (Gate) connected to PC817 Collector and 10000 Ohm pull-up resistor.
+D (Drain) connected to Fan +12V (Pin 2) - switches power to fan.
+S (Source) connected to +12V Power Supply (via Diode Cathode) and 10000 Ohm pull-up resistor.
+
+
+
+
