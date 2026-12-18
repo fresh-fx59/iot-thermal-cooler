@@ -1,8 +1,10 @@
 # Project Overview
 
-This is an IoT project for a thermal cooler, specifically a fan controller. It is built using the PlatformIO ecosystem.
+This is an IoT project for a thermal cooler. It is built using the PlatformIO ecosystem.
 
-The hardware is based on an ESP8266 microcontroller (NodeMCU v2 board). The firmware, written in C++ with the Arduino framework, controls a fan using Pulse Width Modulation (PWM). A physical button is used to toggle the fan on and off.
+The hardware is based on an ESP8266 microcontroller (NodeMCU v2 board). The firmware, written in C++ with the Arduino framework, controls a pump and a 4-pin PWM fan, reads two DS18B20 temperature sensors and the fan tachometer, and serves a web dashboard and HTTP API with OTA updates. A physical button cycles the system through four states (all off, pump max, pump max + fan low, pump max + fan max); web manual mode and automatic temperature mode override it.
+
+Hardware safety rules (fan power sequencing through the P-MOSFET and optocoupler, boot-safe pins, never invert PWM values) are in `CLAUDE.md`. Read its CRITICAL section before changing pins, PWM or `setFanOperation()`.
 
 The project is structured as a standard PlatformIO project:
 - `src/main.cpp`: The main application firmware.
